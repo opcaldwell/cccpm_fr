@@ -347,10 +347,12 @@ class EdgeStatistic(BaseEstimator):
 
     def __init__(self, selection_statistic: str = 'spearman',
                  selection_input: str = 'raw',
-                 presence_filter: Union[bool, float] = False):
+                 presence_filter: Union[bool, float] = False,
+                 edge_mask: Union[np.ndarray, None] = None):
         self.selection_statistic = selection_statistic
         self.selection_input = selection_input
         self.presence_filter = presence_filter
+        self.edge_mask = edge_mask
         self._statistic, self._input = resolve_selection_spec(
             selection_statistic, selection_input)
 
@@ -384,6 +386,14 @@ class EdgeStatistic(BaseEstimator):
         if presence_threshold is not None:
             presence = (X != 0).float().mean(dim=0)
             valid_edges = valid_edges & (presence >= presence_threshold)
+
+        # 3c. Edge mask (optional): Restrict edge selection to a predefined edge 
+        # set. 
+        if self.edge_mask is not None: 
+            mask = np.asarray(self.edge_mask, dtype=bool) # boolean labeling of edges
+            if mask.ndim == 2: # flatten matrix, script can take matrix or vector of edges
+                mask = mask[np.triu_indices(mask.shape[0], k=1)]
+            valid_edges = valid_edges & torch.as_tensor(mask, device=X.device) # Edge = valid if already valid and passes mask
 
         confounds = covariates if self._input == 'residualized' else None
         if confounds is None and self._input == 'residualized':
@@ -436,6 +446,13 @@ class UnivariateEdgeSelection(BaseEstimator):
         always sees the raw connectome, including under
         ``selection_input='residualized'`` -- confound control now happens
         inside the statistic rather than by residualising X beforehand.
+    edge_mask: array of boolean labels, default=None
+        Optional mask which allows for a priori selection of edges to test. 
+        (e.g., all edges from a particular region). Edge masks can be determined
+        using a node-by-node matrix (upper-triangle only), or a vector, with one 
+        label per edge in the same order as columns of X. Edges labeled as False
+        are never tested, and therefore, never selected, but keep their position 
+        in outputs. Mask is applied to every fold and permutation.
     connected_components: bool or int, default=False
         If set, keep only selected edges that belong to a connected component
         with at least this many edges (per positive/negative network), dropping
@@ -451,7 +468,8 @@ class UnivariateEdgeSelection(BaseEstimator):
                  selection_input: str = 'raw',
                  presence_filter: Union[bool, float] = False,
                  connected_components: Union[bool, int] = False,
-                 edge_selection: Union[list, None, PThreshold] = None):
+                 edge_selection: Union[list, None, PThreshold] = None, 
+                 edge_mask: Union(np.ndarray, None] = None):
         self.r_edges = None
         self.t_edges = None
         self.df = None
@@ -459,9 +477,11 @@ class UnivariateEdgeSelection(BaseEstimator):
         self.selection_input = selection_input
         self.presence_filter = presence_filter
         self.connected_components = connected_components
+        self.edge_mask = edge_mask
         self.statistic = EdgeStatistic(selection_statistic=selection_statistic,
                                        selection_input=selection_input,
-                                       presence_filter=presence_filter)
+                                       presence_filter=presence_filter,
+                                       edge_mask=edge_mask)
         self.edge_selection = edge_selection
         if isinstance(edge_selection, (list, tuple)):
             self.edge_selection = edge_selection

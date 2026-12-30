@@ -85,6 +85,14 @@ minimum explicitly. Applied per fold (and per permutation) after thresholding, t
 favours coherent subnetworks over scattered one-off edges and can improve edge
 stability.
 
+#### Restrict edge selection to a predefined edge-set
+`edge_mask` passes a predefined set of edges to allow analysis of one region/networks edge 
+connectivity, or of everything except one network (lesion-analysis). The masked edge list 
+can be included as a node-by-node matrix (upper triangle read, diagonal excluded) or a 
+vector, which must match the order of the connectome edge list (edge mask order must match 
+atlas edge order). Masked edges are never tested, but they keep their positions in the edge 
+order. Mask is applied in every fold and permutation and is built from atlas labels. 
+
 ### 2. Confound control
 
 Confound control is **two independent run-level choices**, not a menu of model

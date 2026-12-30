@@ -446,13 +446,6 @@ class UnivariateEdgeSelection(BaseEstimator):
         always sees the raw connectome, including under
         ``selection_input='residualized'`` -- confound control now happens
         inside the statistic rather than by residualising X beforehand.
-    edge_mask: array of boolean labels, default=None
-        Optional mask which allows for a priori selection of edges to test. 
-        (e.g., all edges from a particular region). Edge masks can be determined
-        using a node-by-node matrix (upper-triangle only), or a vector, with one 
-        label per edge in the same order as columns of X. Edges labeled as False
-        are never tested, and therefore, never selected, but keep their position 
-        in outputs. Mask is applied to every fold and permutation.
     connected_components: bool or int, default=False
         If set, keep only selected edges that belong to a connected component
         with at least this many edges (per positive/negative network), dropping
@@ -462,6 +455,14 @@ class UnivariateEdgeSelection(BaseEstimator):
     edge_selection: list of selectors (e.g. PThreshold), default=None
         One or more selection strategies. Provide a list of multiple
         configurations to tune them via an inner CV.
+    edge_mask: array of boolean labels, default=None
+        Optional mask which allows for a priori selection of edges to test 
+        (e.g., all edges from a particular region). Edge masks can be determined
+        using a node-by-node matrix (upper-triangle only, diagonal excluded), or 
+        a vector, with one label per edge in the same order as columns of X. Edges 
+        labeled as False are never tested, and therefore, never selected, but keep 
+        their position in outputs. Mask is applied to every fold and permutation. 
+        Masks should be defined a priori.
     """
     def __init__(self,
                  selection_statistic: str = 'spearman',
@@ -469,7 +470,7 @@ class UnivariateEdgeSelection(BaseEstimator):
                  presence_filter: Union[bool, float] = False,
                  connected_components: Union[bool, int] = False,
                  edge_selection: Union[list, None, PThreshold] = None, 
-                 edge_mask: Union(np.ndarray, None] = None):
+                 edge_mask: Union[np.ndarray, None] = None):
         self.r_edges = None
         self.t_edges = None
         self.df = None
